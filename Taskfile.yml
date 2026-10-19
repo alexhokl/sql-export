@@ -26,3 +26,10 @@ tasks:
     cmds:
       - go test -coverprofile=coverage.out ./...
       - go tool cover -html=coverage.out -o coverage.html
+
+  install-skill:
+    desc: Install the skill to the local system
+    cmds:
+      - mkdir -p ~/.agents/skills ~/.claude/skills
+      - ln -snf "{{.TASKFILE_DIR}}/skills/sql-export" ~/.agents/skills/sql-export
+      - ln -snf "{{.TASKFILE_DIR}}/skills/sql-export" ~/.claude/skills/sql-export
