@@ -86,3 +86,5 @@ require (
 	gorm.io/driver/postgres v1.5.11 // indirect
 	gorm.io/gorm v1.25.10 // indirect
 )
+
+// replace github.com/alexhokl/helper => ../helper
