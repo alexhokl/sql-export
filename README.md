@@ -54,3 +54,25 @@ and services](https://console.cloud.google.com/apis/credentials), download
 credentials file and save it. Configure the path to this file as
 `google_client_secret_file_path`.
 
+#### Service accounts
+
+To run `gsheets` without a browser (e.g. from a scheduled job), authenticate as
+a GCP service account instead of a user. Enable the Google Sheets API in the
+service account's project and set one of:
+
+```yaml
+# a JSON key of the service account
+google_service_account_key_file_path: /path/to/service-account.json
+# or Application Default Credentials (GOOGLE_APPLICATION_CREDENTIALS,
+# `gcloud auth application-default login`, or the service account of
+# GKE Workload Identity, Cloud Run or GCE)
+google_use_application_default_credentials: true
+# optional: a Google Workspace user impersonated via domain-wide delegation
+google_subject: user@example.com
+```
+
+These take precedence over `google_client_secret_file_path`; the key file and
+Application Default Credentials cannot be set together. Without
+`google_subject`, the spreadsheet is created in the service account's own
+Drive, so only the service account can open it.
+

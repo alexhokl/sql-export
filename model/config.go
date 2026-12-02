@@ -16,6 +16,40 @@ type ExportConfig struct {
 	DocumentName               string          `yaml:"document_name"`
 	Sheets                     []SheetConfig   `yaml:"sheets"`
 	GoogleClientSecretFilePath string          `yaml:"google_client_secret_file_path"`
+	// GoogleServiceAccountKeyFilePath is the JSON key of a service account
+	// used in place of the OAuth client secret.
+	GoogleServiceAccountKeyFilePath string `yaml:"google_service_account_key_file_path"`
+	// GoogleUseApplicationDefaultCredentials uses Application Default
+	// Credentials in place of the OAuth client secret.
+	GoogleUseApplicationDefaultCredentials bool `yaml:"google_use_application_default_credentials"`
+	// GoogleSubject is the Google Workspace user impersonated by the service
+	// account via domain-wide delegation.
+	GoogleSubject string `yaml:"google_subject"`
+}
+
+// GoogleAuthMethod is the way gsheets authenticates with Google.
+type GoogleAuthMethod int
+
+const (
+	// GoogleAuthUser signs in as a user with an OAuth client secret.
+	GoogleAuthUser GoogleAuthMethod = iota
+	// GoogleAuthServiceAccountKey signs in with a service account key file.
+	GoogleAuthServiceAccountKey
+	// GoogleAuthApplicationDefault signs in with Application Default
+	// Credentials.
+	GoogleAuthApplicationDefault
+)
+
+// GoogleAuthMethod returns the configured way to authenticate with Google.
+func (c *ExportConfig) GoogleAuthMethod() GoogleAuthMethod {
+	switch {
+	case c.GoogleServiceAccountKeyFilePath != "":
+		return GoogleAuthServiceAccountKey
+	case c.GoogleUseApplicationDefaultCredentials:
+		return GoogleAuthApplicationDefault
+	default:
+		return GoogleAuthUser
+	}
 }
 
 // SheetConfig struct
@@ -72,6 +106,12 @@ func (c *ExportConfig) Validate() error {
 	supportedColumnTypes := map[string]bool{
 		"date":  true,
 		"money": true,
+	}
+	if c.GoogleServiceAccountKeyFilePath != "" && c.GoogleUseApplicationDefaultCredentials {
+		return fmt.Errorf("google_service_account_key_file_path and google_use_application_default_credentials cannot be used together")
+	}
+	if c.GoogleSubject != "" && c.GoogleAuthMethod() == GoogleAuthUser {
+		return fmt.Errorf("google_subject requires google_service_account_key_file_path or google_use_application_default_credentials")
 	}
 	for _, sheet := range c.Sheets {
 		for _, column := range sheet.Columns {

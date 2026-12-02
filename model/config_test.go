@@ -75,6 +75,26 @@ func TestValidate(t *testing.T) {
 			wantErr:     true,
 			errContains: "unsupported data_type [percent] on sheet [orders] column index [3]",
 		},
+		{
+			name:   "service account key with subject",
+			config: ExportConfig{GoogleServiceAccountKeyFilePath: "key.json", GoogleSubject: "user@example.com"},
+		},
+		{
+			name:   "application default credentials with subject",
+			config: ExportConfig{GoogleUseApplicationDefaultCredentials: true, GoogleSubject: "user@example.com"},
+		},
+		{
+			name:        "service account key and application default credentials",
+			config:      ExportConfig{GoogleServiceAccountKeyFilePath: "key.json", GoogleUseApplicationDefaultCredentials: true},
+			wantErr:     true,
+			errContains: "cannot be used together",
+		},
+		{
+			name:        "subject without service account",
+			config:      ExportConfig{GoogleClientSecretFilePath: "secret.json", GoogleSubject: "user@example.com"},
+			wantErr:     true,
+			errContains: "google_subject requires",
+		},
 	}
 
 	for _, tt := range tests {
@@ -174,4 +194,25 @@ database_type: postgres
 			t.Fatal("expected error for duplicate keys, got nil")
 		}
 	})
+}
+
+func TestGoogleAuthMethod(t *testing.T) {
+	tests := []struct {
+		name   string
+		config ExportConfig
+		want   GoogleAuthMethod
+	}{
+		{name: "client secret", config: ExportConfig{GoogleClientSecretFilePath: "secret.json"}, want: GoogleAuthUser},
+		{name: "nothing configured", config: ExportConfig{}, want: GoogleAuthUser},
+		{name: "service account key", config: ExportConfig{GoogleClientSecretFilePath: "secret.json", GoogleServiceAccountKeyFilePath: "key.json"}, want: GoogleAuthServiceAccountKey},
+		{name: "application default credentials", config: ExportConfig{GoogleUseApplicationDefaultCredentials: true}, want: GoogleAuthApplicationDefault},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.config.GoogleAuthMethod(); got != tt.want {
+				t.Errorf("GoogleAuthMethod() = %d, want %d", got, tt.want)
+			}
+		})
+	}
 }

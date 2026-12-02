@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/alexhokl/helper/cli"
 	"github.com/alexhokl/helper/database"
@@ -65,21 +66,11 @@ func uploadDataList(ctx context.Context, list []database.TableData, config *mode
 	scopes := []string{
 		"https://www.googleapis.com/auth/spreadsheets",
 	}
-	client, errAuth := googleapi.New(
-		ctx,
-		config.GoogleClientSecretFilePath,
-		nil,
-		scopes,
-	)
+	httpClient, errAuth := newSheetsHTTPClient(ctx, config, scopes)
 	if errAuth != nil {
 		return errAuth
 	}
-	_, err := client.GetToken()
-	if err != nil {
-		return err
-	}
 
-	httpClient := client.NewHttpClient()
 	service, errCreateService := googleapi.NewSpreadsheetService(ctx, httpClient)
 	if errCreateService != nil {
 		return errCreateService
@@ -145,4 +136,30 @@ func uploadDataList(ctx context.Context, list []database.TableData, config *mode
 	}
 
 	return nil
+}
+
+// newSheetsHTTPClient returns an HTTP client authenticated by the method set
+// in the configuration: a service account key, Application Default
+// Credentials, or a user signing in with the OAuth client secret.
+func newSheetsHTTPClient(ctx context.Context, config *model.ExportConfig, scopes []string) (*http.Client, error) {
+	var opts []googleapi.ServiceAccountOption
+	if config.GoogleSubject != "" {
+		opts = append(opts, googleapi.WithSubject(config.GoogleSubject))
+	}
+
+	switch config.GoogleAuthMethod() {
+	case model.GoogleAuthServiceAccountKey:
+		return googleapi.NewServiceAccountHttpClient(ctx, config.GoogleServiceAccountKeyFilePath, scopes, opts...)
+	case model.GoogleAuthApplicationDefault:
+		return googleapi.NewDefaultHttpClient(ctx, scopes, opts...)
+	default:
+		client, err := googleapi.New(ctx, config.GoogleClientSecretFilePath, nil, scopes)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := client.GetToken(); err != nil {
+			return nil, err
+		}
+		return client.NewHttpClient(), nil
+	}
 }

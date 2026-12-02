@@ -20,7 +20,7 @@ sql-export screen  -c config.yml [-r key:value ...]   # dump to stdout
 sql-export gsheets -c config.yml [-r key:value ...]   # upload to Google Sheets
 ```
 
-`gsheets` creates a new spreadsheet named `document_name`, one sheet per config entry, and opens the result URL in a browser. Requires an OAuth client secret file (see config below) and interactive consent on first run.
+`gsheets` creates a new spreadsheet named `document_name`, one sheet per config entry, and opens the result URL in a browser. Authenticates as a user with an OAuth client secret file (interactive browser consent on each run), or as a GCP service account without a browser (see Service account below).
 
 ## Config file reference
 
@@ -74,6 +74,18 @@ sheets:
         data_type: date         # date or money ONLY — anything else fails at parse time
         format: dd-MM-yyyy       # cell display format
 ```
+
+### Service account
+
+Replace `google_client_secret_file_path` with one of these (the first two cannot be combined):
+
+```yaml
+google_service_account_key_file_path: /path/to/service-account.json   # JSON key of a service account
+google_use_application_default_credentials: true                     # or Application Default Credentials
+google_subject: user@example.com    # optional: Workspace user impersonated via domain-wide delegation
+```
+
+Without `google_subject` the spreadsheet is created in the service account's own Drive and the opened URL shows "access denied" to the user; set `google_subject` (with domain-wide delegation granted for the `spreadsheets` scope) to create it in the user's Drive. `google_subject` without a service account option is rejected at parse time.
 
 ## Authoring / editing workflow
 
