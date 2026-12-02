@@ -3,7 +3,7 @@ module github.com/alexhokl/sql-export
 go 1.27.1
 
 require (
-	github.com/alexhokl/helper v0.0.96
+	github.com/alexhokl/helper v0.0.99
 	github.com/spf13/cobra v1.9.1
 	gopkg.in/yaml.v3 v3.0.1
 )
