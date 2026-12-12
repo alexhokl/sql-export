@@ -25,3 +25,8 @@ _testmain.go
 
 config.yml
 client_secret.json
+
+# Test and benchmark artefacts (Taskfile)
+coverage.out
+coverage.html
+benchmarks/
