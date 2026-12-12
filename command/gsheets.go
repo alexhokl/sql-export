@@ -24,8 +24,7 @@ func NewGSheetsCommand(cli *ManagerCli) *cobra.Command {
 		Short: "Export data onto a Google Sheets",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				cli.ShowHelp(cmd, args)
-				return nil
+				return cli.ShowHelp(cmd, args)
 			}
 			config, replacements, err := loadConfigWithReplacements(opts.configOption)
 			if err != nil {

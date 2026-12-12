@@ -19,8 +19,7 @@ func NewScreenCommand(cli *ManagerCli) *cobra.Command {
 		Short: "Export data on-screen",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				cli.ShowHelp(cmd, args)
-				return nil
+				return cli.ShowHelp(cmd, args)
 			}
 			config, replacements, err := loadConfigWithReplacements(opts.configOption)
 			if err != nil {
@@ -49,7 +48,5 @@ func runScreen(config *model.ExportConfig, replacements map[string]string) error
 		return err
 	}
 
-	database.DumpTables(dataList)
-
-	return nil
+	return database.DumpTables(dataList)
 }
