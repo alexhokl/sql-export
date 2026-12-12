@@ -84,7 +84,7 @@ func ParseConfig(filePath string) (*ExportConfig, error) {
 	if errPath != nil {
 		return nil, errPath
 	}
-	yamlFile, errIo := os.ReadFile(filename)
+	yamlFile, errIo := os.ReadFile(filepath.Clean(filename))
 	if errIo != nil {
 		return nil, errIo
 	}
