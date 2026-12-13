@@ -216,3 +216,27 @@ func TestGoogleAuthMethod(t *testing.T) {
 		})
 	}
 }
+
+func TestColumnConfigAccessors(t *testing.T) {
+	tests := []struct {
+		name   string
+		column ColumnConfig
+	}{
+		{name: "date column", column: ColumnConfig{Index: 3, DataType: "date", Format: "yyyy-MM-dd"}},
+		{name: "money column without format", column: ColumnConfig{Index: 0, DataType: "money"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.column.ColumnIndex(); got != tt.column.Index {
+				t.Errorf("ColumnIndex() = %d, want %d", got, tt.column.Index)
+			}
+			if got := tt.column.ColumnDataType(); got != tt.column.DataType {
+				t.Errorf("ColumnDataType() = %q, want %q", got, tt.column.DataType)
+			}
+			if got := tt.column.ColumnFormat(); got != tt.column.Format {
+				t.Errorf("ColumnFormat() = %q, want %q", got, tt.column.Format)
+			}
+		})
+	}
+}
