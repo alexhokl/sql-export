@@ -41,7 +41,7 @@ func runScreen(config *model.ExportConfig, replacements map[string]string) error
 	if errConn != nil {
 		return errConn
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	dataList, err := getData(conn, config.Sheets, replacements)
 	if err != nil {

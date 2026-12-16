@@ -46,7 +46,7 @@ func runSheetExport(ctx context.Context, config *model.ExportConfig, replacement
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	dataList, err := getData(conn, config.Sheets, replacements)
 	if err != nil {
