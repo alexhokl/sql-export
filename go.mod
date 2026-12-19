@@ -3,8 +3,9 @@ module github.com/alexhokl/sql-export
 go 1.27.5
 
 require (
-	github.com/alexhokl/helper v0.0.103
+	github.com/alexhokl/helper v0.0.104
 	github.com/spf13/cobra v1.9.1
+	golang.org/x/oauth2 v0.37.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -72,7 +73,6 @@ require (
 	go.uber.org/multierr v1.11.0 // indirect
 	golang.org/x/crypto v0.61.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
-	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
