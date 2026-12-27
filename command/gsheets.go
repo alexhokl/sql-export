@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/alexhokl/helper/cli"
 	"github.com/alexhokl/helper/database"
@@ -113,16 +114,11 @@ func uploadDataList(ctx context.Context, list []database.TableData, config *mode
 			return errRows
 		}
 
-		var columnConfig []googleapi.ColumnFormatConfig
-		for _, c := range config.Sheets[index].Columns {
-			columnConfig = append(columnConfig, c)
-		}
-
 		errFormat := googleapi.UpdateColumnStyles(
 			service,
 			document,
 			sheetId,
-			columnConfig,
+			sheetColumnFormats(data, config.Sheets[index].Columns),
 		)
 		if errFormat != nil {
 			return errFormat
@@ -135,6 +131,74 @@ func uploadDataList(ctx context.Context, list []database.TableData, config *mode
 	}
 
 	return nil
+}
+
+func sheetColumnFormats(data database.TableData, columns []model.ColumnConfig) []googleapi.ColumnFormatConfig {
+	var formats []googleapi.ColumnFormatConfig
+	configured := make(map[int]model.ColumnConfig, len(columns))
+	for _, column := range columns {
+		if column.DataType != "" {
+			formats = append(formats, column)
+		}
+		// An explicit type always wins, even if the index is listed twice.
+		if configured[column.Index].DataType == "" {
+			configured[column.Index] = column
+		}
+	}
+
+	for index := range data.Columns {
+		column := configured[index]
+		if column.DataType != "" {
+			continue
+		}
+		pattern := inferDatePattern(data.Rows, index)
+		if pattern == "" {
+			continue
+		}
+		column.Index = index
+		column.DataType = "date"
+		if column.Format == "" {
+			column.Format = pattern
+		}
+		formats = append(formats, column)
+	}
+	return formats
+}
+
+// database.GetData scans each SQL value into a *interface{}. Only infer
+// dates when every non-NULL value is a time.Time. A number alone cannot
+// distinguish money from an ID or a measurement.
+func inferDatePattern(rows [][]interface{}, index int) string {
+	var hasDate, hasTime, hasMilliseconds bool
+	for _, row := range rows {
+		if index >= len(row) {
+			return ""
+		}
+		cell, ok := row[index].(*interface{})
+		if !ok || cell == nil {
+			return ""
+		}
+		if *cell == nil {
+			continue
+		}
+		value, ok := (*cell).(time.Time)
+		if !ok {
+			return ""
+		}
+		hasDate = true
+		hasTime = hasTime || value.Hour() != 0 || value.Minute() != 0 || value.Second() != 0
+		hasMilliseconds = hasMilliseconds || value.Nanosecond() != 0
+	}
+	switch {
+	case hasMilliseconds:
+		return "yyyy-mm-dd hh:mm:ss.000"
+	case hasTime:
+		return "yyyy-mm-dd hh:mm:ss"
+	case hasDate:
+		return "yyyy-mm-dd"
+	default:
+		return ""
+	}
 }
 
 // newSheetsHTTPClient returns an HTTP client authenticated by the method set

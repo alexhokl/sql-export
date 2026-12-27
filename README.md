@@ -40,6 +40,15 @@ sheets:
         format: dd-MM-yyyy
 ```
 
+For `gsheets`, `columns` is optional. A column whose non-NULL values are all
+returned by the SQL driver as dates or timestamps gets a date format automatically.
+The format includes time and milliseconds when present. To choose your own date
+pattern, specify the zero-based `index` and `format` without `data_type`.
+
+Explicit `data_type: date` and `data_type: money` settings take priority. Use
+`money` for monetary amounts. Ordinary numbers, date-like text, mixed columns
+and columns with no non-NULL values get no inferred formatting.
+
 ### Installation
 
 ```sh
