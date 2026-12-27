@@ -29,6 +29,13 @@ func TestValidate(t *testing.T) {
 			config: ExportConfig{Sheets: []SheetConfig{{Name: "users", Query: "SELECT 1"}}},
 		},
 		{
+			name: "format without a data type",
+			config: ExportConfig{Sheets: []SheetConfig{{
+				Name:    "users",
+				Columns: []ColumnConfig{{Index: 1, Format: "dd-MM-yyyy"}},
+			}}},
+		},
+		{
 			name: "valid data types",
 			config: ExportConfig{Sheets: []SheetConfig{
 				{

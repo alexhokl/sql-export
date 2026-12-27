@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/x509"
+	"database/sql/driver"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"golang.org/x/oauth2"
 
@@ -601,6 +603,94 @@ func TestUploadDataListRequests(t *testing.T) {
 				t.Errorf("%s #%d: body %s does not contain %s", c.call, c.index, list[c.index], s)
 			}
 		}
+	}
+}
+
+func TestSheetColumnFormats(t *testing.T) {
+	date := time.Date(2024, 1, 2, 0, 0, 0, 0, time.UTC)
+	timestamp := date.Add(time.Minute)
+	for _, tt := range []struct {
+		name    string
+		values  []interface{}
+		columns []model.ColumnConfig
+		want    model.ColumnConfig
+	}{
+		{name: "empty"},
+		{name: "all null", values: []interface{}{nil, nil}},
+		{name: "mixed", values: []interface{}{date, "2024-01-03"}},
+		{name: "no guess from bytes", values: []interface{}{[]byte("2024-01-02")}},
+		{name: "no guess from numbers", values: []interface{}{1.25}},
+		{name: "date", values: []interface{}{nil, date}, want: model.ColumnConfig{DataType: "date", Format: "yyyy-mm-dd"}},
+		{name: "later time", values: []interface{}{date, timestamp}, want: model.ColumnConfig{DataType: "date", Format: "yyyy-mm-dd hh:mm:ss"}},
+		{
+			name: "custom pattern", values: []interface{}{timestamp},
+			columns: []model.ColumnConfig{{Format: "dd-MM-yyyy"}},
+			want:    model.ColumnConfig{DataType: "date", Format: "dd-MM-yyyy"},
+		},
+		{
+			name: "explicit date on text", values: []interface{}{"2024-01-02"},
+			columns: []model.ColumnConfig{{DataType: "date", Format: "yyyy"}},
+			want:    model.ColumnConfig{DataType: "date", Format: "yyyy"},
+		},
+		{
+			name: "explicit type wins", values: []interface{}{timestamp},
+			columns: []model.ColumnConfig{{DataType: "money"}, {Format: "yyyy"}},
+			want:    model.ColumnConfig{DataType: "money"},
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			data := database.TableData{Columns: []string{"value"}}
+			for i := range tt.values {
+				data.Rows = append(data.Rows, []interface{}{&tt.values[i]})
+			}
+			got := sheetColumnFormats(data, tt.columns)
+			if tt.want.DataType == "" {
+				if got != nil {
+					t.Errorf("got %v, want nil to skip styling", got)
+				}
+			} else if len(got) != 1 || got[0] != tt.want {
+				t.Errorf("got %v, want [%v]", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUploadInferredDateFormat(t *testing.T) {
+	fakeOpenCommand(t, true)
+	db, _ := newFakeDB(t, map[string]fakeResult{
+		"orders": {
+			columns: []string{"id", "created", "amount", "label"},
+			rows: [][]driver.Value{
+				{int64(1), nil, 12.5, "2024-01-02"},
+				{int64(2), time.Date(2024, 1, 2, 15, 4, 5, 123000000, time.UTC), 8.0, "001"},
+			},
+		},
+	})
+	config := &model.ExportConfig{
+		DocumentName:                    "Report",
+		Sheets:                          []model.SheetConfig{{Name: "orders", Query: "orders"}},
+		GoogleServiceAccountKeyFilePath: writeTempFile(t, "key.json", serviceAccountKeyJSON(t)),
+	}
+	data, err := getData(db, config.Sheets, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := &fakeGoogle{t: t}
+	if err := uploadDataList(fake.context(), data, config); err != nil {
+		t.Fatal(err)
+	}
+	requests := fake.recorded()
+	if len(requests) == 0 {
+		t.Fatal("expected requests to the Sheets API")
+	}
+	body := requests[len(requests)-1].body
+	for _, want := range []string{`"startColumnIndex":1`, `"endColumnIndex":2`, `"type":"DATE"`, `"pattern":"yyyy-mm-dd hh:mm:ss.000"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("expected %s in column style request, got %s", want, body)
+		}
+	}
+	if strings.Count(body, `"repeatCell"`) != 1 {
+		t.Errorf("expected only the created column to be styled, got %s", body)
 	}
 }
 

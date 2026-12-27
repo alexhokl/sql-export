@@ -115,7 +115,7 @@ func (c *ExportConfig) Validate() error {
 	}
 	for _, sheet := range c.Sheets {
 		for _, column := range sheet.Columns {
-			if !supportedColumnTypes[column.DataType] {
+			if column.DataType != "" && !supportedColumnTypes[column.DataType] {
 				return fmt.Errorf(
 					"unsupported data_type [%s] on sheet [%s] column index [%d]: expected date or money",
 					column.DataType,
