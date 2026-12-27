@@ -2,6 +2,7 @@ package command
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -93,6 +94,7 @@ sheets:
 		// args returns the command line; it may create config files.
 		args       func(t *testing.T) []string
 		wantErr    string
+		wantErrIs  error
 		wantOutput string
 	}{
 		{
@@ -125,7 +127,7 @@ sheets:
 			args: func(t *testing.T) []string {
 				return []string{"screen", "--config", filepath.Join(t.TempDir(), "missing.yml")}
 			},
-			wantErr: "no such file",
+			wantErrIs: os.ErrNotExist,
 		},
 		{
 			name: "screen with invalid config",
@@ -203,6 +205,12 @@ sheets:
 			cmd.SetArgs(args)
 
 			err := cmd.Execute()
+			if tt.wantErrIs != nil {
+				if !errors.Is(err, tt.wantErrIs) {
+					t.Errorf("expected %v, got %v", tt.wantErrIs, err)
+				}
+				return
+			}
 			if tt.wantErr != "" {
 				if err == nil {
 					t.Fatalf("expected error containing %q, got nil", tt.wantErr)
